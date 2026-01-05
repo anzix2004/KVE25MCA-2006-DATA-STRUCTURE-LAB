@@ -7,265 +7,284 @@ struct node {
     struct node *next;
 };
 
-struct node *head = NULL, *end = NULL;
-static int size = 0;
+struct node *head = NULL;
+struct node *end = NULL;
+int size = 0;
 
-// Function to insert at the beginning
+/* Insert at beginning */
 void insert_head(int data) {
-    struct node *node;
-    node = (struct node*)malloc(sizeof(struct node));
-    node->data = data;
-    node->next = NULL;
-    node->prev = NULL;
+    struct node *newnode = (struct node *)malloc(sizeof(struct node));
+    newnode->data = data;
+    newnode->prev = NULL;
+    newnode->next = head;
 
-    if (head != NULL) {
-        head->prev = node;
-        node->next = head;
-        head = node;
-    } else {
-        head = node;
-        end = node;
-    }
+    if (head != NULL)
+        head->prev = newnode;
+    else
+        end = newnode;
+
+    head = newnode;
     size++;
 }
 
-// Function to insert at the end (This was missing in the photos, so I added it)
+/* Insert at end */
 void insert_end(int data) {
-    struct node *node;
-    node = (struct node*)malloc(sizeof(struct node));
-    node->data = data;
-    node->next = NULL;
-    node->prev = NULL;
+    struct node *newnode = (struct node *)malloc(sizeof(struct node));
+    newnode->data = data;
+    newnode->next = NULL;
+    newnode->prev = end;
 
-    if (end != NULL) {
-        end->next = node;
-        node->prev = end;
-        end = node;
-    } else {
-        head = node;
-        end = node;
-    }
+    if (end != NULL)
+        end->next = newnode;
+    else
+        head = newnode;
+
+    end = newnode;
     size++;
 }
 
-// Function to insert at a specific position
+/* Insert at specific position */
 void insert_pos(int data, int pos) {
     int count = 1;
-    struct node *node, *temp;
-    temp = head;
-    node = (struct node*)malloc(sizeof(struct node));
-    node->data = data;
+    struct node *temp = head;
 
-    do {
-        if (count == pos) {
-            node->next = temp->next;
-            if (temp->next != NULL) { // Check to prevent segfault
-                (temp->next)->prev = node;
-            }
-            node->prev = temp;
-            temp->next = node;
-            size++;
-            break;
-        } else {
-            count++;
-            temp = temp->next;
-        }
-    } while (count <= pos && temp != NULL);
+    struct node *newnode = (struct node *)malloc(sizeof(struct node));
+    newnode->data = data;
+
+    while (count < pos && temp != NULL) {
+        temp = temp->next;
+        count++;
+    }
+
+    newnode->next = temp->next;
+    newnode->prev = temp;
+
+    if (temp->next != NULL)
+        temp->next->prev = newnode;
+    else
+        end = newnode;
+
+    temp->next = newnode;
+    size++;
 }
 
-// Function to delete the head node
+/* Delete from beginning */
 void delete_head() {
-    struct node *temp;
-    if (head != NULL) {
-        printf("\nNode deleted: %d", head->data);
-        temp = head;
-        head = head->next;
-        if (head != NULL) {
-            head->prev = NULL;
-        } else {
-            end = NULL;
-        }
-        free(temp);
-        size--;
-    } else {
-        printf("\nLinked list is empty");
-    }
-}
-
-// Function to delete the end node
-void delete_end() {
     if (head == NULL) {
-        printf("Linked list is empty!!");
-    } else {
-        printf("\nNode deleted: %d", end->data);
-        struct node *temp = end;
-        end = end->prev;
-        if (end != NULL) {
-            end->next = NULL;
-        } else {
-            head = NULL;
-        }
-        free(temp);
-        size--;
+        printf("\nLinked list is empty");
+        return;
     }
+
+    struct node *temp = head;
+    printf("\nNode deleted: %d", temp->data);
+
+    head = head->next;
+
+    if (head != NULL)
+        head->prev = NULL;
+    else
+        end = NULL;
+
+    free(temp);
+    size--;
 }
 
-// Function to delete at a specific position
+/* Delete from end */
+void delete_end() {
+    if (end == NULL) {
+        printf("\nLinked list is empty");
+        return;
+    }
+
+    struct node *temp = end;
+    printf("\nNode deleted: %d", temp->data);
+
+    end = end->prev;
+
+    if (end != NULL)
+        end->next = NULL;
+    else
+        head = NULL;
+
+    free(temp);
+    size--;
+}
+
+/* Delete from specific position (FIXED) */
 void delete_pos(int pos) {
     int count = 1;
     struct node *temp = head;
-    struct node *next_temp;
 
-    // Handle head deletion separately for simplicity or loop
     if (pos == 1) {
         delete_head();
         return;
     }
 
-    do {
-        if (count == pos) {
-            next_temp = temp->next; // The node to delete
-             // Link previous node to next node
-            temp->next = next_temp->next;
-            
-            // Link next node to previous node
-            if (next_temp->next != NULL) {
-                (next_temp->next)->prev = temp;
-            } else {
-                end = temp; // If we deleted the last node
-            }
-            
-            printf("\nNode deleted: %d", next_temp->data);
-            free(next_temp);
-            size--;
-            break;
-        } else {
-            count++;
-            temp = temp->next;
-        }
-    } while (count < pos && temp != NULL);
+    while (temp != NULL && count < pos) {
+        temp = temp->next;
+        count++;
+    }
+
+    if (temp == NULL) {
+        printf("\nInvalid position");
+        return;
+    }
+
+    temp->prev->next = temp->next;
+
+    if (temp->next != NULL)
+        temp->next->prev = temp->prev;
+    else
+        end = temp->prev;
+
+    printf("\nNode deleted: %d", temp->data);
+    free(temp);
+    size--;
 }
 
+/* Display forward */
 void display_forward() {
     if (head == NULL) {
-        printf("\nLinked list is empty!!");
-    } else {
-        struct node *link = head;
-        printf("\n");
-        while (link != NULL) {
-            printf("%d ", link->data);
-            link = link->next;
-        }
-        printf("\n");
+        printf("\nLinked list is empty");
+        return;
+    }
+
+    struct node *temp = head;
+    printf("\nList (Forward): ");
+    while (temp != NULL) {
+        printf("%d ", temp->data);
+        temp = temp->next;
     }
 }
 
+/* Display reverse */
 void display_reverse() {
     if (end == NULL) {
-        printf("\nLinked list is empty!!");
-    } else {
-        struct node *link = end;
-        printf("\n");
-        while (link != NULL) {
-            printf("%d ", link->data);
-            link = link->prev;
-        }
-        printf("\n");
+        printf("\nLinked list is empty");
+        return;
+    }
+
+    struct node *temp = end;
+    printf("\nList (Reverse): ");
+    while (temp != NULL) {
+        printf("%d ", temp->data);
+        temp = temp->prev;
     }
 }
 
+/* Search element */
 void search() {
-    int count = 1;
     if (head == NULL) {
-        printf("\nLinked list is empty!!");
-    } else {
-        int data;
-        printf("Enter the number you want to search: ");
-        scanf("%d", &data);
-        struct node *link = head;
-        
-        do {
-            if (link->data == data) {
-                printf("\nThe %d is found in the linked list!! The position is %d", link->data, count);
-                return;
-            }
-            count++;
-            link = link->next;
-        } while (link != NULL);
-        
-        printf("\nThe number is not found in the linked list!!");
+        printf("\nLinked list is empty");
+        return;
     }
+
+    int key, pos = 1;
+    printf("\nEnter element to search: ");
+    scanf("%d", &key);
+
+    struct node *temp = head;
+    while (temp != NULL) {
+        if (temp->data == key) {
+            printf("\nElement %d found at position %d", key, pos);
+            return;
+        }
+        temp = temp->next;
+        pos++;
+    }
+
+    printf("\nElement not found");
 }
 
+/* Main function */
 int main() {
     int ch, data, pos;
+    
     do {
-        printf("\n1. Insert head\n2. Insert end\n3. Insert at position\n4. Delete head\n5. Delete end\n6. Delete from position\n7. Display forward\n8. Display reverse\n9. Search\n10. Exit");
-        printf("\nEnter your choice: ");
+        printf("\nchoose");
+        printf("\n1.Insert Head");
+        printf("\n2.Insert End");
+        printf("\n3.Insert Position");
+        printf("\n4.Delete Head");
+        printf("\n5.Delete End");
+        printf("\n6.Delete Position");
+        printf("\n7.Display Forward");
+        printf("\n8.Display Reverse");
+        printf("\n9.Search");
+        printf("\n10.Exit");
+        printf("\nEnter choice: ");
         scanf("%d", &ch);
 
         switch (ch) {
             case 1:
-                printf("\nEnter the data you need to store: ");
+                printf("Enter data to Store: ");
                 scanf("%d", &data);
                 insert_head(data);
                 break;
+
             case 2:
-                printf("\nEnter the data you need to store: ");
+                printf("Enter data to Store: ");
                 scanf("%d", &data);
                 insert_end(data);
                 break;
+
             case 3:
-                printf("\nEnter the data you need to store: ");
+                printf("Enter data to Store: ");
                 scanf("%d", &data);
-                printf("\nEnter the position where you need to store (Head=0 End=%d): ", size);
+                printf("Enter position where you need to store (Head = 0 to End = %d): ", size);
                 scanf("%d", &pos);
-                if (pos < 0 || pos > size) {
-                    printf("\nInvalid Position!!");
-                } else if (pos == 0) {
+
+                if (pos < 0 || pos > size)
+                    printf("\nInvalid position");
+                else if (pos == 0)
                     insert_head(data);
-                } else if (pos == size) {
+                else if (pos == size)
                     insert_end(data);
-                } else {
+                else
                     insert_pos(data, pos);
-                }
                 break;
+
             case 4:
                 delete_head();
                 break;
+
             case 5:
                 delete_end();
                 break;
+
             case 6:
-                printf("\nEnter the position where you need to delete from (Head=1 End=%d): ", size);
+                printf("Enter position where you need to delete(Head = 0 to End = %d): ", size);
                 scanf("%d", &pos);
-                if (pos < 1 || pos > size) {
+
+                if (pos < 1 || pos > size)
                     printf("\nInvalid position");
-                } else if (pos == 1) {
-                    delete_head();
-                } else if (pos == size) {
+                else if (pos == size)
                     delete_end();
-                } else {
+                else
                     delete_pos(pos);
-                }
                 break;
+
             case 7:
                 display_forward();
                 break;
+
             case 8:
                 display_reverse();
                 break;
+
             case 9:
                 search();
                 break;
+
             case 10:
-                printf("\nThe program is exiting successfully!");
+                printf("\nProgram exited successfully");
                 break;
+
             default:
-                printf("\nWrong input");
+                printf("\nInvalid choice");
         }
+
     } while (ch != 10);
 
     return 0;
 }
-
